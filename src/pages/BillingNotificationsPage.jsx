@@ -10,7 +10,7 @@ const STATUS = {
   sent: ["Aceito pelo provedor", "success"],
   failed: ["Falhou", "danger"],
   missing: ["Sem registro", "danger"],
-  covered: ["Envio de hoje dispensado", "muted"],
+  covered: ["Coberto por outro envio", "muted"],
 };
 
 function localDate(date = new Date()) {
@@ -176,7 +176,7 @@ function ExpirationNotifications({ apiRequest, notify }) {
               {item.sentAt && <span>Enviado às {formatTime(item.sentAt)}</span>}
               {item.status === "failed" && <button className="button button--primary button--sm" disabled={retrying === item.notificationId} onClick={() => retry(item)}>{retrying === item.notificationId ? "Reenviando..." : "Reenviar"}</button>}
             </div>
-            {item.status === "covered" && <p className="billing-mail-covered-note">Nenhum e-mail será enviado neste horário: um aviso deste vencimento já foi aceito pelo provedor em {formatDate(item.previousSentAt)}, às {formatTime(item.previousSentAt)}.{item.nextScheduledAt ? ` Próximo aviso previsto: ${formatDate(item.nextScheduledAt)}, às ${formatTime(item.nextScheduledAt)}, se não houver renovação.` : ""}</p>}
+            {item.status === "covered" && <p className="billing-mail-covered-note">Este horário foi coberto por outro aviso deste vencimento, aceito pelo provedor em {formatDate(item.previousSentAt)}, às {formatTime(item.previousSentAt)}.{item.nextScheduledAt ? ` Próximo aviso previsto: ${formatDate(item.nextScheduledAt)}, às ${formatTime(item.nextScheduledAt)}, se não houver renovação.` : ""}</p>}
             {item.status === "failed" && latestFailure.get(item.notificationId) && <details className="billing-mail-error-detail"><summary>Ver motivo técnico da falha</summary><code>{latestFailure.get(item.notificationId)}</code></details>}
           </article>)}
       </section>}

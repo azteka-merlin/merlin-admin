@@ -61,6 +61,20 @@ function makeDraft(game) {
 }
 
 export default function CustomGamesPage({ apiRequest, apiUpload, notify }) {
+  const [cleanupBusy, setCleanupBusy] = useState(false);
+  const [cleanupConfirm, setCleanupConfirm] = useState(false);
+  const [cleanupResult, setCleanupResult] = useState(null);
+  const cleanupLock = useRef(false);
+  async function runCleanup() {
+    if (cleanupLock.current) return;
+    cleanupLock.current = true; setCleanupBusy(true); setCleanupConfirm(false);
+    try {
+      const result = await apiRequest('/panel-api/custom-games/cleanup', {method:'POST',mutate:true});
+      setCleanupResult(result);
+      notify('Limpeza de versões antigas concluída.');
+    } catch(error) { notify(error.message || 'Não foi possível concluir a limpeza.'); }
+    finally {cleanupLock.current=false;setCleanupBusy(false);}
+  }
   const [games, setGames] = useState([]);
   const [loading, setLoading] = useState(true);
   const [draft, setDraft] = useState(null);
@@ -529,8 +543,10 @@ export default function CustomGamesPage({ apiRequest, apiUpload, notify }) {
   return <section className="page page--custom-games">
     <div className="page__header page__header--split">
       <div><p className="eyebrow">Launcher</p><h1>Baixe e Jogue</h1><p>Catálogo de jogos em ZIP ou pasta, instalados pelo Merlin em uma unidade escolhida pelo cliente.</p></div>
-      {tab === "catalog" && <div className="page__actions">{readyToPublish.length > 0 && <button className="button button--primary" onClick={() => setPublishSelection(readyToPublish.map(game => game.id))}>Publicar prontos ({readyToPublish.length})</button>}<button className="button button--ghost" onClick={() => load()} disabled={loading}>Atualizar</button><button className="button button--primary" onClick={() => { setUploadError(""); setDraft(makeDraft(null)); }}>+ Novo jogo</button></div>}
+      {tab === "catalog" && <div className="page__actions">{readyToPublish.length > 0 && <button className="button button--primary" onClick={() => setPublishSelection(readyToPublish.map(game => game.id))}>Publicar prontos ({readyToPublish.length})</button>}<button className="button button--ghost" onClick={() => setCleanupConfirm(true)} disabled={cleanupBusy || busy}>{cleanupBusy ? 'Limpando versões…' : 'Limpar versões antigas'}</button><button className="button button--ghost" onClick={() => load()} disabled={loading}>Atualizar</button><button className="button button--primary" onClick={() => { setUploadError(""); setDraft(makeDraft(null)); }}>+ Novo jogo</button></div>}
     </div>
+    {cleanupConfirm && <Modal title="Limpar versões antigas?" subtitle="A rotina automática roda diariamente à 00h de Brasília." onClose={() => setCleanupConfirm(false)} actions={<><button className="button button--ghost" onClick={() => setCleanupConfirm(false)}>Cancelar</button><button className="button button--primary" onClick={runCleanup}>Executar limpeza</button></>}><p>Serão conferidas versões antigas e uploads abandonados. Jogos atuais, arquivos compartilhados e versões protegidas por downloads ativos serão preservados.</p></Modal>}
+    {cleanupResult && <p className="finance-note" role="status">Limpeza concluída: {cleanupResult.versions?.deleted || 0} versões removidas, {cleanupResult.versions?.skipped || 0} preservadas e {cleanupResult.versions?.failed || 0} falhas. Uploads abandonados limpos: {cleanupResult.uploads?.cleaned || 0}. A rotina continua diariamente à 00h de Brasília.</p>}
     <div className="billing-mail-tabs finance-tabs" role="tablist" aria-label="Seções de Baixe e Jogue">
       <button type="button" id="custom-games-catalog-tab" role="tab" aria-controls="custom-games-catalog-panel" aria-selected={tab === "catalog"} className={tab === "catalog" ? "is-active" : ""} onClick={() => setTab("catalog")}>Cadastro de jogos</button>
       <button type="button" id="custom-games-ranking-tab" role="tab" aria-controls="custom-games-ranking-panel" aria-selected={tab === "ranking"} className={tab === "ranking" ? "is-active" : ""} onClick={() => setTab("ranking")}>Ranking</button>

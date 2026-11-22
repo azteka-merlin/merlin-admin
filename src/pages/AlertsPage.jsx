@@ -3,7 +3,7 @@ import { formatDateTimeBrt } from "../lib/admin-ui";
 
 const STATUS_LABELS = { open: "Aberto", acknowledged: "Reconhecido", resolved: "Resolvido" };
 const STATUS_TONES = { open: "danger", acknowledged: "warning", resolved: "success" };
-const TYPE_LABELS = { steam_connection: "Conexão Steam" };
+const TYPE_LABELS = { steam_connection: "Conexão Steam", billing_email_delivery: "Envio de e-mails" };
 const PUSH_SCOPE = "/admin-alerts/";
 const PAGE_SIZE = 50;
 
