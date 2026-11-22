@@ -4,9 +4,14 @@ Quick guide to run, validate, and publish the Merlin admin panel.
 
 ## Requirements
 
-- Node.js 18 or newer
+- Node.js 24.22.3 LTS or a newer patched 24.x release
 - npm
 - The API project next to this repo at `../Merlin-api` or `../merlin-api`
+
+The validated baseline is in `.node-version`. The `engines` constraint and
+`.npmrc` reject older Node versions during installation. Set the same version
+in any external build environment. Use `npm ci` for reproducible installs and
+`npm run verify` to run the existing regression tests and build.
 
 ## Run Locally
 
