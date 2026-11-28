@@ -2614,7 +2614,7 @@ function App() {
           />
         )}
         <div hidden={view !== "custom-games"}>
-          <CustomGamesPage apiRequest={apiRequest} apiUpload={apiUpload} notify={setToast} />
+          <CustomGamesPage apiRequest={apiRequest} apiUpload={apiUpload} notify={setToast} licenses={licenses} />
         </div>
         {view === "custom-game-indexing" && <CustomGameIndexingPage apiRequest={apiRequest} notify={setToast} />}
         {view === "premium-activations" && (

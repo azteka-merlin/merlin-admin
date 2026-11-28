@@ -7,7 +7,7 @@ import { customGameMetadata, appendCustomGameMetadata } from "../utils/custom-ga
 const EMPTY = {
   id: null, name: "", adminNote: "", adminNotes: { en: "", es: "", fr: "", de: "" }, executablePath: "",
   archiveKey: "", archiveSize: 0, packageType: "zip", originalPackageType: null,
-  origin: "native", protectedPaths: [],
+  origin: "native", protectedPaths: [], accessMode: "all", accessLicenseIds: [],
   imagePositionX: 50, imagePositionY: 50, imageZoom: 1, published: false, image: null, zip: null, folderFiles: [],
 };
 
@@ -60,7 +60,7 @@ function makeDraft(game) {
     : { ...EMPTY, gameId: crypto.randomUUID() };
 }
 
-export default function CustomGamesPage({ apiRequest, apiUpload, notify }) {
+export default function CustomGamesPage({ apiRequest, apiUpload, notify, licenses = [] }) {
   const [cleanupBusy, setCleanupBusy] = useState(false);
   const [cleanupConfirm, setCleanupConfirm] = useState(false);
   const [cleanupResult, setCleanupResult] = useState(null);
@@ -78,6 +78,11 @@ export default function CustomGamesPage({ apiRequest, apiUpload, notify }) {
   const [games, setGames] = useState([]);
   const [loading, setLoading] = useState(true);
   const [draft, setDraft] = useState(null);
+  const [accessSearch, setAccessSearch] = useState("");
+  useEffect(() => { setAccessSearch(""); }, [draft?.gameId]);
+  const selectedAccessIds = new Set(draft?.accessLicenseIds || []);
+  const accessCandidates = licenses.filter(license => license.status === "active" && !selectedAccessIds.has(license.id) &&
+    [license.id, license.name, license.contact, license.licenseKey].some(value => String(value || "").toLowerCase().includes(accessSearch.trim().toLowerCase()))).slice(0, 12);
   const [cropOpen, setCropOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(null);
@@ -234,6 +239,7 @@ export default function CustomGamesPage({ apiRequest, apiUpload, notify }) {
   }
 
   async function saveDraft() {
+    if (draft.accessMode === "selected" && !draft.accessLicenseIds.length) return notify("Selecione ao menos uma licença para acessar o jogo.");
     if (uploadController.current) return;
     const selectedFolderFiles = folderFilesByGame.current.get(draft.gameId) || null;
     const selectedFolderCount = selectedFolderFiles?.length || 0;
@@ -270,6 +276,8 @@ export default function CustomGamesPage({ apiRequest, apiUpload, notify }) {
       if (!draft.id && draft.packageType === "folder" && selectedFolderCount) {
         const initial = new FormData();
         initial.set("gameId", draft.gameId);
+        initial.set("accessMode", draft.accessMode);
+        initial.set("accessLicenseIds", JSON.stringify(draft.accessMode === "selected" ? draft.accessLicenseIds : []));
         initial.set("name", gameName);
         initial.set("adminNote", String(draft.adminNote ?? "").trim());
         initial.set("adminNotes", JSON.stringify(draft.adminNotes || {}));
@@ -299,6 +307,8 @@ export default function CustomGamesPage({ apiRequest, apiUpload, notify }) {
       const key = uploadedPackage?.key || (usingExistingPackage ? draft.archiveKey : "");
       const body = new FormData();
       body.set("gameId", draft.gameId);
+      body.set("accessMode", draft.accessMode);
+      body.set("accessLicenseIds", JSON.stringify(draft.accessMode === "selected" ? draft.accessLicenseIds : []));
       body.set("name", gameName);
       body.set("adminNote", String(draft.adminNote ?? "").trim());
       body.set("adminNotes", JSON.stringify(draft.adminNotes || {}));
@@ -574,6 +584,12 @@ export default function CustomGamesPage({ apiRequest, apiUpload, notify }) {
     </Modal>}
     {draft && <Modal title={draft.id ? "Editar jogo" : "Novo jogo"} subtitle="Salve como rascunho e complete os dados antes de publicar no Launcher." dismissOnBackdrop={false} onClose={closeDraft} closeDisabled={busy} closeConfirmMessage="Fechar a edição? O progresso do envio será preservado para continuar depois." actions={<><button className="button button--ghost" disabled={busy} onClick={() => { void closeDraft(); }}>Fechar</button><button className="button button--primary" disabled={busy || Boolean(currentFolderSelection?.scanning)} onClick={save}>{busy ? "Salvando…" : currentFolderSelection?.scanning ? "Lendo pasta…" : draft.packageType === "zip" && (draft.zip || draft.pendingPackage || stagedPackages.current.has(draft.gameId)) ? "Salvar e indexar" : draft.published ? "Publicar jogo" : "Salvar rascunho"}</button></>}>
       <div className="custom-games-admin-form">
+        <label className="field"><span>Disponibilidade</span><select disabled={busy} value={draft.accessMode} onChange={e => setDraft(current => ({ ...current, accessMode: e.target.value }))}><option value="all">Todas as licenças elegíveis</option><option value="selected">Somente licenças selecionadas</option></select><small>As regras atuais de acesso ao Baixe e Jogue continuam valendo.</small></label>
+        {draft.accessMode === "selected" && <div>
+          <label className="field"><span>Adicionar licença</span><input disabled={busy} value={accessSearch} onChange={e => setAccessSearch(e.target.value)} placeholder="Busque por nome, contato, chave ou ID" /></label>
+          {accessSearch.trim() && <div className="premium-early-access__candidates">{accessCandidates.length ? accessCandidates.map(license => <button type="button" disabled={busy} className="premium-early-access__candidate" key={license.id} onClick={() => { setDraft(current => ({ ...current, accessLicenseIds: [...current.accessLicenseIds, license.id] })); setAccessSearch(""); }}><strong>{license.name}</strong><span>{license.contact || license.licenseKey} · {license.planTier || "teste"}</span></button>) : <p className="plain-copy">Nenhuma licença ativa encontrada.</p>}</div>}
+          <div className="premium-early-access__selected"><p className="field-grid__note">Pessoas com acesso ao jogo</p>{draft.accessLicenseIds.length ? draft.accessLicenseIds.map(id => { const license = licenses.find(item => item.id === id); return <div className="premium-early-access__entry" key={id}><div><strong>{license?.name || `Licença #${id}`}</strong><span>{license?.contact || license?.licenseKey || `#${id}`} · {license?.planTier || "teste"}</span></div><button type="button" disabled={busy} className="button button--danger button--soft button--sm" onClick={() => setDraft(current => ({ ...current, accessLicenseIds: current.accessLicenseIds.filter(value => value !== id) }))}>Remover</button></div>; }) : <p className="plain-copy">Selecione ao menos uma licença.</p>}</div>
+        </div>}
         {uploadError && <p className="custom-games-admin-error" role="alert">{uploadError}</p>}
         {pendingUpload && !busy && <div className="empty-state"><p>{pendingUpload.manifestKey ? "O envio está concluído. Salve o jogo para vincular os arquivos." : "O envio anterior está preservado. Selecione a mesma pasta para continuar ou descarte-o para enviar outra."}</p><button type="button" className="button button--ghost button--sm" onClick={() => discardPendingUpload(draft.gameId)}>Descartar envio pendente</button></div>}
         <label className="field"><span>Nome</span><input maxLength="120" value={draft.name} onChange={e => setDraft({ ...draft, name: e.target.value })} /></label>
