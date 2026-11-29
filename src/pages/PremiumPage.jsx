@@ -235,6 +235,9 @@ export default function PremiumPage({
                   </div>
 
                   <div className="override-actions premium-card__actions">
+                    {entry.archiveKey && <a className="button button--ghost button--sm" href={`/panel-api/premium/games/${encodeURIComponent(entry.appId)}/download`} download title="Baixar ZIP" aria-label={`Baixar ZIP de ${entry.name || entry.appId}`}>
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3" /></svg>
+                    </a>}
                     <button className="button button--ghost button--sm" onClick={() => openSlots(entry)}>Ver vagas</button>
                     <button className="button button--ghost button--sm" onClick={() => openEarlyAccessModal(entry)}>
                       Antecipado{entry.earlyAccessCount ? ` (${entry.earlyAccessCount})` : ""}
