@@ -229,12 +229,12 @@ export default function PremiumPage({
               <article className="audit-card premium-card" key={entry.appId}>
                 <div className="audit-card__head premium-card__head">
                   <div className="premium-card__summary">
-                    <p className="eyebrow">App ID</p>
-                    <h2>{entry.appId}</h2>
-                    <p className="premium-card__title" title={entry.name || "--"}>{entry.name || "--"}</p>
+                    <p className="eyebrow">App ID · {entry.appId}</p>
+                    <h2 className="premium-card__title" title={entry.name || "--"}>{entry.name || "--"}</h2>
                   </div>
 
                   <div className="override-actions premium-card__actions">
+                    <div className={`premium-card__primary-actions${entry.archiveKey ? " has-download" : ""}`}>
                     {entry.archiveKey && <a className="button button--ghost button--sm" href={`/panel-api/premium/games/${encodeURIComponent(entry.appId)}/download`} download title="Baixar ZIP" aria-label={`Baixar ZIP de ${entry.name || entry.appId}`}>
                       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3" /></svg>
                     </a>}
@@ -242,12 +242,15 @@ export default function PremiumPage({
                     <button className="button button--ghost button--sm" onClick={() => openEarlyAccessModal(entry)}>
                       Antecipado{entry.earlyAccessCount ? ` (${entry.earlyAccessCount})` : ""}
                     </button>
+                    </div>
+                    <div className="premium-card__secondary-actions">
                     <button className="button button--ghost button--sm" onClick={() => openEditModal(entry)}>
                       Editar
                     </button>
                     <button className="button button--danger button--soft button--sm" onClick={() => openDeleteModal(entry)}>
                       Excluir
                     </button>
+                    </div>
                   </div>
                 </div>
 
@@ -255,7 +258,7 @@ export default function PremiumPage({
                   <dl className="audit-card__meta premium-card__meta premium-card__meta--single">
                     <div>
                       <dt>Status</dt>
-                      <dd>
+                      <dd className="premium-card__badges">
                         <span className={`badge ${entry.enabled ? "badge--emerald" : "badge--muted"}`}>
                           {entry.enabled ? "Ativo" : "Oculto"}
                         </span>
