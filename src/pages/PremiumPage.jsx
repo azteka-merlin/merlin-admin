@@ -399,12 +399,13 @@ export default function PremiumPage({
                   <input value={draft.activationCooldownDays} onChange={(event) => setDraft((current) => ({ ...current, activationCooldownDays: event.target.value }))} inputMode="numeric" placeholder="Padrão: 1" />
                   <small>Vazio usa 24 horas. Mínimo: 1 dia.</small>
                 </label>
-                {draft.activationType === "third_party" && (
-                  <label className="field">
-                    <span>Executável de ativação</span>
-                    <input value={draft.launchExecutablePath} onChange={(event) => setDraft((current) => ({ ...current, launchExecutablePath: event.target.value }))} placeholder="Ex.: EAC.exe ou bin/EAC.exe" />
-                  </label>
-                )}
+                <label className="field">
+                  <span>{draft.activationType === "third_party" ? "Executável de ativação" : "Executável para abrir o jogo (opcional)"}</span>
+                  <input value={draft.launchExecutablePath} onChange={(event) => setDraft((current) => ({ ...current, launchExecutablePath: event.target.value }))} placeholder="Ex.: jogo.exe ou bin/jogo.exe" />
+                  <small>{draft.activationType === "third_party"
+                    ? "Caminho relativo à pasta do jogo, utilizado durante a ativação."
+                    : "Caminho relativo à pasta do jogo. Apenas informa qual executável abrir na modal após a ativação; não altera o fluxo de ativação."}</small>
+                </label>
               </div>
             </section>
 

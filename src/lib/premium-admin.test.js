@@ -2,6 +2,17 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createEmptyPremiumDraft, createPremiumDraft, normalizePremiumPayload, retryDisplay, contactPhone } from "./premium-admin.js";
 
+test("standard activation optionally preserves an informational executable without changing activation type", () => {
+  const draft = { ...createEmptyPremiumDraft(), appId: "123" };
+  assert.equal(normalizePremiumPayload(draft).launchExecutablePath, null);
+  const payload = normalizePremiumPayload({ ...draft, launchExecutablePath: "  bin/game.exe  " });
+  assert.equal(payload.activationType, "steam_ticket");
+  assert.equal(payload.launchExecutablePath, "bin/game.exe");
+  const edit = createPremiumDraft({ ...payload, launchExecutablePath: "bin/game.exe" });
+  assert.equal(normalizePremiumPayload(edit).launchExecutablePath, "bin/game.exe");
+  assert.equal(normalizePremiumPayload({ ...edit, launchExecutablePath: " " }).launchExecutablePath, null);
+});
+
 test("game draft and edits preserve coming-soon state", () => {
   assert.equal(createEmptyPremiumDraft().comingSoon, false);
   const draft = createPremiumDraft({ appId: "123", comingSoon: true, enabled: true, activationType: "third_party" });

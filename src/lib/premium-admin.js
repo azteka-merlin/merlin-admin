@@ -92,7 +92,7 @@ export function normalizePremiumPayload(draft) {
   if (coverUrl) payload.coverUrl = coverUrl;
   if (archiveKey) payload.archiveKey = archiveKey;
   payload.activationType = activationType;
-  payload.launchExecutablePath = activationType === "third_party" ? launchExecutablePath : null;
+  payload.launchExecutablePath = launchExecutablePath || null;
   if (draft.mode === "edit") {
     payload.installSubpath = installSubpath || null;
   } else if (installSubpath) {
