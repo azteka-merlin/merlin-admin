@@ -47,7 +47,7 @@ function RetryModal({ activation, busy, onClose, onConfirm }) {
   </div>;
 }
 
-export default function PremiumActivationsPage({ activations, loading, search, setSearch, statusFilter, setStatusFilter, loadActivations, releaseActivation, retryActivation, busyAction, notify }) {
+export default function PremiumActivationsPage({ activations, loading, search, setSearch, statusFilter, setStatusFilter, loadActivations, releaseActivation, retryActivation, cancelRetry, busyAction, notify }) {
   const [retryTarget, setRetryTarget] = React.useState(null);
   const [now, setNow] = React.useState(Date.now);
   React.useEffect(() => { const timer = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(timer); }, []);
@@ -71,6 +71,13 @@ export default function PremiumActivationsPage({ activations, loading, search, s
       notify(retry ? "Nova tentativa liberada apenas para esta pessoa, por 15 minutos." : "Falha confirmada pelo suporte. O launcher já pode consultar a disponibilidade novamente.");
     } catch (error) { notify(error.message || "Não foi possível liberar a nova tentativa."); }
   }
+  async function handleCancelRetry(activation) {
+    if (!window.confirm(`Remover a nova tentativa de ${activation.userName || `licença #${activation.licenseId}`} para ${activation.gameName || `o app ${activation.appId}`}? O cooldown e a contagem de ativações serão mantidos.`)) return;
+    try {
+      await cancelRetry(activation.id, activation.retry.id);
+      notify("Nova tentativa removida. O cooldown e a contagem de ativações foram mantidos.");
+    } catch (error) { notify(error.message || "Não foi possível remover a nova tentativa."); }
+  }
   return <section className="page">
     <div className="page__header page__header--split"><div><p className="eyebrow">Premium</p><h1>Ativações premium</h1><p>Consulte o histórico, libere um cooldown ou acompanhe uma nova tentativa pelo suporte.</p></div>
       <button className="button button--ghost" onClick={loadActivations} disabled={loading}>{loading ? "Atualizando..." : "Atualizar lista"}</button></div>
@@ -86,9 +93,10 @@ export default function PremiumActivationsPage({ activations, loading, search, s
             <dl className="audit-card__meta"><div><dt>Cooldown até</dt><dd>{activation.cooldownUntil ? formatDateTime(activation.cooldownUntil) : "--"}</dd></div><div><dt>HWID</dt><dd title={activation.hwid || "--"}>{activation.hwid ? maskTechnicalValue(activation.hwid, 10, 4) : "--"}</dd></div><div><dt>Falha</dt><dd title={activation.failureReason || "--"}>{activation.failureReason || "--"}</dd></div></dl></div>
           {activation.retryOf && <p className="premium-retry-note">Nova tentativa da ativação #{activation.retryOf}. A ativação mensal é contabilizada uma única vez.</p>}
           {retry.label && <div className="premium-retry-note"><span className={`badge badge--${retry.tone}`}>{retry.label}</span>{retry.expiresAt && <span>Disponível até {formatDateTime(retry.expiresAt)} · {Math.ceil((new Date(retry.expiresAt).getTime() - now) / 60000)} min restantes</span>}</div>}
-          {(activation.status === "active" || retry.canGrant) && <div className="premium-activation__actions">
+          {(activation.status === "active" || retry.canGrant || retry.canCancel) && <div className="premium-activation__actions">
             {activation.status === "active" && <button className="button button--ghost" onClick={() => handleRelease(activation)} disabled={actionBusy || activation.retry?.status === "review" || activation.retry?.status === "processing" || activation.retry?.status === "available" && !retry.canGrant}>{busyAction === `release-premium-activation-${activation.id}` ? "Liberando..." : "Liberar cooldown"}</button>}
             {retry.canGrant && <button className="button button--primary" type="button" disabled={actionBusy} onClick={() => setRetryTarget(activation)}>{retry.review ? "Verificar tentativa" : "Nova tentativa"}</button>}
+            {retry.canCancel && <button className="button button--ghost" type="button" disabled={actionBusy} onClick={() => handleCancelRetry(activation)}>{busyAction === `cancel-premium-retry-${activation.retry.id}` ? "Removendo..." : "Remover nova tentativa"}</button>}
           </div>}
         </article>;
       })}</div>}

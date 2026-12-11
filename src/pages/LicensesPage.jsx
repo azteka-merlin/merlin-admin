@@ -25,6 +25,7 @@ export default function LicensesPage({
   normalLicenseCount,
   testLicenseCount,
   loadingLicenses,
+  onRefresh,
   filteredLicenses,
   pagedLicenses,
   selectedId,
@@ -49,9 +50,14 @@ export default function LicensesPage({
           <p className="eyebrow">Licenças</p>
           <h1>Consulte, atualize, renove ou revogue licenças cadastradas.</h1>
         </div>
-        <button className="button button--primary" onClick={() => openModal("create")}>
-          + Criar licença
-        </button>
+        <div className="license-header-actions">
+          <button type="button" className="button" onClick={onRefresh} disabled={loadingLicenses} aria-busy={loadingLicenses}>
+            {loadingLicenses ? "Atualizando…" : "Atualizar"}
+          </button>
+          <button type="button" className="button button--primary" onClick={() => openModal("create")}>
+            + Criar licença
+          </button>
+        </div>
       </div>
 
       <div className="workspace">
@@ -83,6 +89,10 @@ export default function LicensesPage({
             <label className="field-shell field-shell--search">
               <span>Buscar</span>
               <input
+                type="search"
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
                 placeholder="Buscar por nome, contato, chave, ID ou HWID..."

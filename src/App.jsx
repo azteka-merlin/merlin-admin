@@ -1,3 +1,4 @@
+import { matchesLicenseSearch } from "./lib/license-search";
 import React from "react";
 import AppShell from "./components/AppShell";
 import LicenseModals from "./components/LicenseModals";
@@ -290,24 +291,13 @@ function App() {
   const selectedPremiumCycleSummary = premiumCycleSummary?.licenseId === selectedLicense?.id ? premiumCycleSummary : null;
 
   const filteredLicenses = React.useMemo(() => {
-    const query = search.trim().toLowerCase();
     return licenses.filter((license) => {
       const licenseType = getLicenseType(license);
       if (licenseTab === "test" && licenseType !== "test") return false;
       if (licenseTab !== "test" && licenseType === "test") return false;
 
       const status = getStatus(license);
-      const contact = getLicenseContact(license);
-      const contactType = getLicenseContactType(license);
-      const normalizedContact = normalizeContactInput(search, contactType);
-      const matchesSearch =
-        !query ||
-        license.name.toLowerCase().includes(query) ||
-        (normalizedContact && contact.includes(normalizedContact)) ||
-        formatContact(contact, contactType).toLowerCase().includes(query) ||
-        license.licenseKey.toLowerCase().includes(query) ||
-        String(license.id).includes(query) ||
-        (license.hwid || "").toLowerCase().includes(query);
+      const matchesSearch = matchesLicenseSearch(license, search);
 
       const matchesStatus = statusFilter === "all" || status.key === statusFilter;
       const source = license.source || "admin";
@@ -443,7 +433,8 @@ function App() {
     setExpirationReminderEligibility(null);
     if (!selectedLicense || selectedLicense.licenseType === "test") return undefined;
 
-    apiRequest(`/panel-api/licenses/${selectedLicense.id}/expiration-reminder`)
+    const controller = new AbortController();
+    apiRequest(`/panel-api/licenses/${selectedLicense.id}/expiration-reminder`, { cache: "no-store", signal: controller.signal })
       .then((payload) => {
         if (!cancelled) setExpirationReminderEligibility(payload);
       })
@@ -453,8 +444,9 @@ function App() {
 
     return () => {
       cancelled = true;
+      controller.abort();
     };
-  }, [selectedLicense?.id]);
+  }, [selectedLicense]);
 
   React.useEffect(() => {
     if (!filteredLicenses.length) {
@@ -477,6 +469,7 @@ function App() {
     const response = await fetch(path, {
       method,
       credentials: "same-origin",
+      ...(options.cache ? { cache: options.cache } : {}),
       signal,
       headers,
       body: body !== undefined ? (isFormData ? body : JSON.stringify(body)) : undefined
@@ -1060,7 +1053,7 @@ function App() {
   async function loadLicenses() {
     setLoadingLicenses(true);
     try {
-      const payload = await apiRequest("/panel-api/licenses");
+      const payload = await apiRequest("/panel-api/licenses", { cache: "no-store" });
       setLicenses(payload.licenses || []);
       if (!selectedId && payload.licenses?.length) {
         setSelectedId(payload.licenses[0].id);
@@ -2291,6 +2284,23 @@ function App() {
     });
   }
 
+  async function handleCancelPremiumRetry(activationId, grantId) {
+    return runBusyAction(`cancel-premium-retry-${grantId}`, async () => {
+      try {
+        await apiRequest(`/panel-api/premium/activations/${activationId}/retry/${grantId}/cancel`, {
+          method: "POST", mutate: true
+        });
+      } catch (error) {
+        await loadPremiumActivations().catch(() => {});
+        throw error;
+      }
+      setPremiumActivations((current) => current.map((activation) => activation.id === activationId && activation.retry?.id === grantId
+        ? { ...activation, retry: null }
+        : activation));
+      await loadPremiumActivations().catch(() => {});
+    });
+  }
+
   async function handlePremiumArchiveUpload(appId, file) {
     return runBusyAction("upload-premium-game-archive", async () => {
       const formData = new FormData();
@@ -2564,6 +2574,7 @@ function App() {
             normalLicenseCount={licenses.filter((license) => getLicenseType(license) !== "test").length}
             testLicenseCount={licenses.filter((license) => getLicenseType(license) === "test").length}
             loadingLicenses={loadingLicenses}
+            onRefresh={loadLicenses}
             filteredLicenses={filteredLicenses}
             pagedLicenses={pagedLicenses}
             selectedId={selectedId}
@@ -2628,6 +2639,7 @@ function App() {
             loadActivations={loadPremiumActivations}
             releaseActivation={handleReleasePremiumActivation}
             retryActivation={handleRetryPremiumActivation}
+            cancelRetry={handleCancelPremiumRetry}
             busyAction={busyAction}
             notify={setToast}
           />

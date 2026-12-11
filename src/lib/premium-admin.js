@@ -109,7 +109,7 @@ export function retryDisplay(activation, now = Date.now()) {
   if (retry?.status === "processing") return { label: "Tentativa em andamento", tone: "warning", canGrant: false };
   const expiresAt = retry?.expiresAt ? new Date(retry.expiresAt).getTime() : NaN;
   if (retry?.status === "available" && Number.isFinite(expiresAt) && expiresAt > now) {
-    return { label: "Nova tentativa liberada", tone: "info", canGrant: false, expiresAt: retry.expiresAt };
+    return { label: "Nova tentativa liberada", tone: "info", canGrant: false, canCancel: true, expiresAt: retry.expiresAt };
   }
   return { label: retry?.status === "available" || retry?.status === "expired" ? "Prazo da nova tentativa encerrado" : "", tone: "muted", canGrant: activation.status === "active" };
 }

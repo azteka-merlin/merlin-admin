@@ -32,6 +32,16 @@ test("uncertain result requires support review and processing cannot be repeated
   assert.deepEqual(retryDisplay({ status: "active", retry: { status: "review" } }), { label: "Verificar tentativa", tone: "warning", canGrant: true, review: true });
   assert.equal(retryDisplay({ status: "active", retry: { status: "processing" } }).canGrant, false);
 });
+test("only an unused retry within its deadline can be removed", () => {
+  const now = Date.parse("2026-11-02T15:00:00Z");
+  const activation = { status: "active", retry: { id: 9, status: "available", expiresAt: "2026-11-02T15:15:00Z" } };
+  assert.equal(retryDisplay(activation, now).canCancel, true);
+  assert.equal(!!retryDisplay(activation, now + 15 * 60000).canCancel, false);
+  for (const status of ["processing", "review", "used", "expired", "canceled"]) {
+    assert.equal(!!retryDisplay({ ...activation, retry: { ...activation.retry, status } }, now).canCancel, false);
+  }
+  assert.equal(!!retryDisplay({ status: "active" }, now).canCancel, false);
+});
 test("phone is displayed only when consent exists for that game", () => {
   assert.equal(contactPhone({ phone: "11999999999" }), "");
   assert.equal(contactPhone({ phone: "11999999999", phoneConsentAt: "2026-11-02T15:00:00Z" }), "(11) 99999-9999");

@@ -94,6 +94,11 @@ function daysUntil(dateString) {
   return Math.ceil(diff / (1000 * 60 * 60 * 24));
 }
 
+export function isAutoRenewingLicense(license) {
+  return Boolean(license?.stripeSubscriptionId) && !license?.billingCancelAtPeriodEnd &&
+    ["active", "trialing"].includes(license?.billingStatus);
+}
+
 export function getStatus(license) {
   if (license.status === "revoked") {
     return { key: "revoked", label: "Revogada", shortLabel: "Revogada", tone: "danger" };
@@ -104,7 +109,7 @@ export function getStatus(license) {
     return { key: "expired", label: "Expirada", shortLabel: "Expirada", tone: "expired" };
   }
 
-  if (diff <= 7) {
+  if (diff <= 7 && !isAutoRenewingLicense(license)) {
     return { key: "soon", label: "Expira em breve", shortLabel: "Em breve", tone: "warning" };
   }
 

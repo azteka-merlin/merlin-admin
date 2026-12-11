@@ -6144,3 +6144,6 @@ h3 {
 .game-images__pager { justify-content: flex-end; gap: 6px; }
 
 .game-images__page { min-width: 34px; }
+
+.license-header-actions { display: flex; flex-wrap: wrap; gap: .65rem; align-items: center; }
+@media (max-width: 640px) { .license-header-actions { width: 100%; } .license-header-actions .button { flex: 1 1 auto; min-height: 44px; } }
